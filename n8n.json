@@ -1,0 +1,303 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "98b4f6d9-2baf-410f-9b57-a0aeed27e282",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.asana.com/api/1.0/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"data\": {\n    \"name\": \"{{ $json.name }}\",\n    \"notes\": \"{{ $json.desc }}\",\n    \"due_on\": \"{{ $json.due ? $json.due.split('T')[0] : null }}\",\n    \"completed\": {{ $json.dueComplete ? \"true\" : \"false\" }},\n    \"projects\": [\"{{ $('Preservar Contexto da Lista').item.json.gidProjetoAsana }}\"],\n    \"memberships\": [\n      {\n        \"project\": \"{{ $('Preservar Contexto da Lista').item.json.gidProjetoAsana }}\",\n        \"section\": \"{{ $('POST Asana - Criar Seção').item.json.data.gid }}\"\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1312,
+        -160
+      ],
+      "id": "8794913e-bbb7-4d69-83fc-eb474f5e47f8",
+      "name": "POST Asana - Criar Tarefa",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MeXskZrGtA4UfJcm",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"idBoardTrello\": \"69c9b3b562f44c8ddb3c673f\",\n  \"gidProjetoAsana\": \"1213869998667968\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "cab5c64d-4d11-4016-a4c7-5eb03c326bf5",
+      "name": "Variáveis Globais"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.trello.com/1/boards/{{ $json.idBoardTrello }}/lists",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "6f84f95e-12d3-4d07-816d-0c7e6c022e8c",
+      "name": "GET Trello - Listas do Quadro",
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "shiSsge0upeyioyL",
+          "name": "Custom Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "f5d3b703-9f82-457a-b229-e205d1b3b90d",
+      "name": "Iterar Listas do Trello"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"idListaTrello\": \"{{ $json.id }}\",\n  \"nomeListaTrello\": \"{{ $json.name }}\"\n  \"gidProjetoAsana\": \"{{ $('Variáveis Globais').item.json.gidProjetoAsana }}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        784,
+        192
+      ],
+      "id": "8a8c1d83-2326-442d-bb7d-7720e1cba751",
+      "name": "Preservar Contexto da Lista"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://app.asana.com/api/1.0/projects/{{ $('Variáveis Globais').item.json.gidProjetoAsana }}/sections",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"data\": {\n    \"name\": \"{{ $json.nomeListaTrello }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        976,
+        288
+      ],
+      "id": "32c18e43-907d-4e4b-8a34-7abda8690bef",
+      "name": "POST Asana - Criar Seção",
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "shiSsge0upeyioyL",
+          "name": "Custom Auth account"
+        },
+        "httpHeaderAuth": {
+          "id": "MeXskZrGtA4UfJcm",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.trello.com/1/lists/{{ $('Preservar Contexto da Lista').item.json.idListaTrello }}/cards",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        -176
+      ],
+      "id": "9f79a9df-b5ac-4d06-bfa4-b54e1cdf4786",
+      "name": "GET Trello - Cartões da Lista",
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "shiSsge0upeyioyL",
+          "name": "Custom Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1040,
+        -176
+      ],
+      "id": "82e0ad46-7b27-4256-822c-a8e18e3f220c",
+      "name": "Iterar Cartões (Tarefas)"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        -400
+      ],
+      "id": "79fe5eec-37df-4be1-845c-00a8a53c40dd",
+      "name": "Finalizar Processamento"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Variáveis Globais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Asana - Criar Tarefa": {
+      "main": [
+        [
+          {
+            "node": "Iterar Cartões (Tarefas)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Variáveis Globais": {
+      "main": [
+        [
+          {
+            "node": "GET Trello - Listas do Quadro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Trello - Listas do Quadro": {
+      "main": [
+        [
+          {
+            "node": "Iterar Listas do Trello",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iterar Listas do Trello": {
+      "main": [
+        [
+          {
+            "node": "GET Trello - Cartões da Lista",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preservar Contexto da Lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preservar Contexto da Lista": {
+      "main": [
+        [
+          {
+            "node": "POST Asana - Criar Seção",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Asana - Criar Seção": {
+      "main": [
+        [
+          {
+            "node": "Iterar Listas do Trello",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Trello - Cartões da Lista": {
+      "main": [
+        [
+          {
+            "node": "Iterar Cartões (Tarefas)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iterar Cartões (Tarefas)": {
+      "main": [
+        [
+          {
+            "node": "Finalizar Processamento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "POST Asana - Criar Tarefa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "a62cc3fb89fd0d055c9ea3bee75f186ae593d097e1961aac792c8ac32657b721"
+  }
+}
